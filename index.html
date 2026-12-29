@@ -15,10 +15,20 @@ button,label.btn{background:var(--btn);color:var(--on);border:0;border-radius:8p
 button.sel{background:var(--hi);color:#2b1640}
 input[type=file]{display:none}
 a{color:var(--ink);font-weight:700}
+html{scroll-behavior:smooth}
+body{padding:0;max-width:none}
+nav{position:sticky;top:0;z-index:2;background:#2b1640;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px}
+nav b{color:#f2a900;font-size:1.1rem}nav a{color:#fff;text-decoration:none;margin-left:10px;font-size:.9rem}
+header{background:linear-gradient(#2b1640,#5b2a86);color:#fff;text-align:center;padding:40px 16px}
+header h1{font-size:2.2rem;margin:0}header a{display:inline-block;background:#f2a900;color:#2b1640;padding:12px 22px;border-radius:30px;text-decoration:none}
+section{max-width:480px;margin:auto;padding:24px 12px;scroll-margin-top:52px}
+footer{background:#2b1640;color:#fff;text-align:center;padding:24px 12px}
 </style>
 </head>
 <body>
-<h1>Chalti Kahani</h1>
+<nav><b>Chalti Kahani</b><span><a href="#studio">Studio</a><a href="#tarika">Tarika</a><a href="#baare">Hamare baare mein</a></span></nav>
+<header><h1>Apni kahani ko chalao</h1><p>Photo lagao, character ghumao, apni awaaz mein video banao. Phone par, bilkul free.</p><a href="#studio">Video banana shuru karo</a></header>
+<section id="studio"><h2>Studio</h2>
 <canvas id="c" width="720" height="1280"></canvas>
 <div class="row">
 <label class="btn">Background chuno<input type="file" accept="image/*" id="bgIn"></label>
@@ -32,11 +42,18 @@ a{color:var(--ink);font-weight:700}
 <label><input type="checkbox" id="white"> Safed background hatao</label>
 </div>
 <div class="row"><label><input type="checkbox" id="mic" checked> Awaaz bhi record karo</label></div>
+<div class="row"><button id="mouth">Munh ki jagah set karo</button></div>
 <div class="row"><button id="rec">Recording shuru karo</button></div>
 <p id="msg">Character ko ungli se ghumao.</p>
+</section>
+<section id="tarika"><h2>Video kaise banaye</h2>
+<ol><li>Background aur character ki photo chuno.</li><li>Movement chuno: chalna, udna, uchhalna, kaanpna ya gayab hona.</li><li>Recording shuru karo, bolo aur character ko ungli se ghumao.</li><li>Recording roko aur video download karo.</li></ol></section>
+<section id="baare"><h2>Hamare baare mein</h2><p>Chalti Kahani mobile se kahani wali video banane ka aasaan tool hai. Aapki photo aur awaaz aapke phone mein hi rehti hai, website unhe kahin upload nahi karti.</p></section>
+<footer>© 2026 Chalti Kahani</footer>
 <script>
 const $=id=>document.getElementById(id), c=$('c'), x=c.getContext('2d');
 let bg=null, src=null, ch=null, px=360, py=850, move='chal', drag=false, moving=0, dir=1, rec=null;
+let ac=null,an=null,open=0,mx=0,my=.12,cw=400,setting=false;
 
 function load(input,done){input.onchange=()=>{const f=input.files[0];if(!f)return;const i=new Image();
  i.onload=()=>done(i);i.onerror=()=>$('msg').textContent='Ye photo nahi khuli. Doosri JPG ya PNG chuno.';
@@ -51,7 +68,9 @@ function prepare(){if(!src)return;const s=Math.min(1,900/Math.max(src.width,src.
 $('white').onchange=prepare;
 
 function point(e){const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]}
-c.onpointerdown=e=>{drag=true;c.setPointerCapture(e.pointerId);[px,py]=point(e)};
+$('mouth').onclick=()=>{setting=true;$('msg').textContent='Ab character par wahan tap karo jahan munh hona chahiye.'};
+c.onpointerdown=e=>{if(setting){const[a,b]=point(e);mx=(a-px)*dir/cw;my=(b-py)/+$('size').value;setting=false;$('msg').textContent='Munh set ho gaya.';return}
+ drag=true;c.setPointerCapture(e.pointerId);[px,py]=point(e)};
 c.onpointermove=e=>{if(!drag)return;const[a,b]=point(e);if(Math.abs(a-px)>2)dir=a>px?1:-1;px=a;py=b;moving=performance.now()};
 c.onpointerup=c.onpointercancel=()=>drag=false;
 $('moves').onclick=e=>{const m=e.target.dataset.m;if(!m)return;move=m;
@@ -70,6 +89,10 @@ function draw(t){
  x.save();x.translate(px+dx,py+dy);x.rotate(rot);x.scale(dir,1);x.globalAlpha=a;
  if(ch){const w=h*ch.width/ch.height;x.drawImage(ch,-w/2,-h/2,w,h)}
  else{x.font=h*.8+'px serif';x.textAlign='center';x.textBaseline='middle';x.fillText('👻',0,0)}
+ cw=ch?h*ch.width/ch.height:h;
+ if(an){const d=new Uint8Array(an.fftSize);an.getByteTimeDomainData(d);let q=0;for(const v of d)q+=(v-128)**2;
+  open+=(Math.min(1,Math.sqrt(q/d.length)/30)-open)*.5;
+  x.fillStyle='#3a0d12';x.beginPath();x.ellipse(mx*cw,my*h,h*.07,h*(.008+open*.07),0,0,7);x.fill()}
  x.restore();
  requestAnimationFrame(draw)}
 requestAnimationFrame(draw);
@@ -82,11 +105,11 @@ $('rec').onclick=async()=>{
   try{audio=await navigator.mediaDevices.getUserMedia({audio:true})}
   catch(e){$('msg').textContent='Mic nahi mila. Mic ki permission do, ya awaaz wala tick hatao.';return}
   finally{$('rec').disabled=false}}
- const stream=c.captureStream(30);if(audio)stream.addTrack(audio.getAudioTracks()[0]);
+ const stream=c.captureStream(30);if(audio){stream.addTrack(audio.getAudioTracks()[0]);ac=new(window.AudioContext||window.webkitAudioContext)();ac.resume();an=ac.createAnalyser();an.fftSize=512;ac.createMediaStreamSource(audio).connect(an)}
  const parts=[], type=['video/mp4','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
  rec=new MediaRecorder(stream,type?{mimeType:type}:{});
  rec.ondataavailable=e=>parts.push(e.data);
- rec.onstop=()=>{if(audio)audio.getTracks().forEach(k=>k.stop());const t=rec.mimeType,ext=t.includes('mp4')?'mp4':'webm';
+ rec.onstop=()=>{if(audio)audio.getTracks().forEach(k=>k.stop());if(ac){ac.close();ac=an=null}const t=rec.mimeType,ext=t.includes('mp4')?'mp4':'webm';
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type:t}));
   a.download='kahani.'+ext;a.textContent='Video download karo';
   $('msg').replaceChildren(a);rec=null;$('rec').textContent='Recording shuru karo'};
