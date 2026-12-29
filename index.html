@@ -31,6 +31,7 @@ a{color:var(--ink);font-weight:700}
 <label>Size <input type="range" id="size" min="150" max="800" value="400"></label>
 <label><input type="checkbox" id="white"> Safed background hatao</label>
 </div>
+<div class="row"><label><input type="checkbox" id="mic" checked> Awaaz bhi record karo</label></div>
 <div class="row"><button id="rec">Recording shuru karo</button></div>
 <p id="msg">Character ko ungli se ghumao.</p>
 <script>
@@ -73,13 +74,19 @@ function draw(t){
  requestAnimationFrame(draw)}
 requestAnimationFrame(draw);
 
-$('rec').onclick=()=>{
+$('rec').onclick=async()=>{
  if(rec){rec.stop();return}
  if(!c.captureStream||!window.MediaRecorder){$('msg').textContent='Is browser mein recording nahi hoti. Chrome mein kholo.';return}
+ let audio=null;
+ if($('mic').checked){$('rec').disabled=true;
+  try{audio=await navigator.mediaDevices.getUserMedia({audio:true})}
+  catch(e){$('msg').textContent='Mic nahi mila. Mic ki permission do, ya awaaz wala tick hatao.';return}
+  finally{$('rec').disabled=false}}
+ const stream=c.captureStream(30);if(audio)stream.addTrack(audio.getAudioTracks()[0]);
  const parts=[], type=['video/mp4','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
- rec=new MediaRecorder(c.captureStream(30),type?{mimeType:type}:{});
+ rec=new MediaRecorder(stream,type?{mimeType:type}:{});
  rec.ondataavailable=e=>parts.push(e.data);
- rec.onstop=()=>{const t=rec.mimeType,ext=t.includes('mp4')?'mp4':'webm';
+ rec.onstop=()=>{if(audio)audio.getTracks().forEach(k=>k.stop());const t=rec.mimeType,ext=t.includes('mp4')?'mp4':'webm';
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(parts,{type:t}));
   a.download='kahani.'+ext;a.textContent='Video download karo';
   $('msg').replaceChildren(a);rec=null;$('rec').textContent='Recording shuru karo'};
