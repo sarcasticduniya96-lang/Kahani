@@ -71,6 +71,7 @@ header svg{display:block;margin:20px auto}header .cards{max-width:448px;margin:a
 <label class="btn">Character chuno<input type="file" accept="image/*" id="chIn"></label>
 </div>
 <div class="row" id="tabs"></div>
+<div class="row"><button id="shape">📱 Shorts ⇄</button></div>
 <div class="row"><button id="add">+ Nayi scene</button></div>
 <p>5 scene tak banao. Recording ke dauran number dabao, scene badal jayegi.</p>
 <h3>Background</h3><div class="row" id="scenery"><button data-b="jungle">Raat ka jungle</button><button data-b="haveli">Purani haveli</button><button data-b="gaon">Gaon</button><button data-b="mandir">Mandir</button></div>
@@ -105,7 +106,7 @@ header svg{display:block;margin:20px auto}header .cards{max-width:448px;margin:a
 <script>
 const $=id=>document.getElementById(id), c=$('c'), x=c.getContext('2d');
 let bg=null, drag=false, setting=false, rec=null, ac=null, an=null, open=0;
-const make=()=>({src:null,img:null,white:false,px:360,py:850,size:400,move:'chal',dir:1,moving:0,mx:0,my:.12,w:400});
+const make=()=>({src:null,img:null,white:false,px:c.width/2,py:c.height*.66,size:400,move:'chal',dir:1,moving:0,mx:0,my:.12,w:400});
 let list=[make()], cur=list[0];
 const scenes=[{}];let at=0;
 function tabs(){$('tabs').replaceChildren(...scenes.map((o,i)=>{const b=document.createElement('button');b.textContent=i+1;b.className=i===at?'sel':'';b.onclick=()=>go(i);return b}))}
@@ -114,26 +115,31 @@ function go(i){save();at=i;({bg,list}=scenes[i]);select(scenes[i].cur);drag=sett
 $('add').onclick=()=>{if(scenes.length>=5)return;save();const copy=list.map(o=>({...o}));
  scenes.push({bg,list:copy,cur:copy[list.indexOf(cur)]});go(scenes.length-1)};
 tabs();
+$('shape').onclick=()=>{if(rec)return;const W=c.width,H=c.height;c.width=H;c.height=W;save();
+ const fit=b=>b&&b.t?scenery(b.t):b,done=new Set();
+ for(const sc of scenes){sc.bg=fit(sc.bg);for(const o of sc.list)if(!done.has(o)){done.add(o);o.px*=c.width/W;o.py*=c.height/H}}
+ bg=scenes[at].bg;$('shape').textContent=c.width>c.height?'🖥️ YouTube ⇄':'📱 Shorts ⇄'};
 
 function load(input,done){input.onchange=()=>{const f=input.files[0];if(!f)return;const i=new Image();
  i.onload=()=>done(i);i.onerror=()=>$('msg').textContent='Ye photo nahi khuli. Doosri JPG ya PNG chuno.';
  i.src=URL.createObjectURL(f);input.value=''}}
 load($('bgIn'),i=>bg=i);
-function scenery(t){const k=document.createElement('canvas');k.width=720;k.height=1280;const g=k.getContext('2d');
+function scenery(t){const k=document.createElement('canvas');k.width=c.width;k.height=c.height;k.t=t;const g=k.getContext('2d');
  const box=(f,a,b,w,h)=>{g.fillStyle=f;g.fillRect(a,b,w,h)},oval=(f,a,b,w,h)=>{g.fillStyle=f;g.beginPath();g.ellipse(a,b,w,h,0,0,7);g.fill()};
  const tri=(f,a,b,w,h)=>{g.fillStyle=f;g.beginPath();g.moveTo(a-w/2,b);g.lineTo(a,b-h);g.lineTo(a+w/2,b);g.fill()};
- const day=t==='gaon'||t==='mandir';box(day?'#8fd0f5':'#0b1030',0,0,720,1280);oval(day?'#ffd34d':'#f4f1d0',570,190,75,75);
- box(day?'#6a9f45':'#111f18',0,900,720,380);
+ const day=t==='gaon'||t==='mandir';box(day?'#8fd0f5':'#0b1030',0,0,k.width,k.height);oval(day?'#ffd34d':'#f4f1d0',k.width-150,160,75,75);
+ g.translate((k.width-720)/2,k.height-1280);
+ box(day?'#6a9f45':'#111f18',-280,900,1280,380);
  if(t==='jungle'){for(const[f,y,w,h,step]of[['#16382b',930,170,430,80],['#0d271d',990,230,520,150]])
-  for(let a=0;a<=720;a+=step){const q=h+(a*7%110);box('#0a1a12',a-9,y-60,18,70);for(let n=0;n<3;n++)tri(f,a,y-40-n*q*.22,w-n*w*.22,q*.5)}
-  box('rgba(150,170,220,.12)',0,850,720,120)}
+  for(let a=-320;a<=1040;a+=step){const q=h+(Math.abs(a*7)%110);box('#0a1a12',a-9,y-60,18,70);for(let n=0;n<3;n++)tri(f,a,y-40-n*q*.22,w-n*w*.22,q*.5)}
+  box('rgba(150,170,220,.12)',-280,850,1280,120)}
  if(t==='gaon')for(const a of[170,520]){box('#d9a066',a-120,720,240,230);tri('#8a4b2a',a,730,300,170);box('#4a2b18',a-35,820,70,130)}
  if(t==='haveli'){box('#242033',90,500,540,450);for(const a of[130,360,590])tri('#171423',a,505,190,170);
   for(const a of[150,300,450])for(const b of[570,720])box(a===300&&b===570?'#f2a900':'#050409',a,b,100,100)}
  if(t==='mandir'){box('#e9d5a1',180,640,360,310);tri('#d9772b',360,650,400,380);box('#5a3418',305,760,110,190);box('#444',357,190,6,90);tri('#ff8c00',395,240,75,45)}
  return k}
 $('scenery').onclick=e=>{const t=e.target.dataset.b;if(t)bg=scenery(t)};
-function addImg(i){if(cur.src){if(list.length<3){const n=make();n.px=180+list.length*180;list.push(n);select(n)}}
+function addImg(i){if(cur.src){if(list.length<3){const n=make();n.px=c.width*(list.length+1)/4;list.push(n);select(n)}}
  cur.src=i;cur.spec=null;prepare()}
 load($('chIn'),addImg);
 const P={chudail:['#8d9a8a','#111111','#4a0d18'],bhoot:['#eef2f7','','#eef2f7'],pishach:['#6f7f5a','#222222','#1f1a2b'],ladka:['#b97b50','#1b1210','#1f7a8c'],aurat:['#c48a62','#1b1210','#c2185b'],dada:['#b98262','#dddddd','#d9d2c0'],dadi:['#bd8766','#cfcfcf','#6a4c93']};
@@ -198,8 +204,8 @@ c.onpointermove=e=>{if(!drag)return;const[a,b]=point(e);if(Math.abs(a-cur.px)>2)
 c.onpointerup=c.onpointercancel=()=>drag=false;
 
 function draw(t){
- x.globalAlpha=1;x.fillStyle='#24344d';x.fillRect(0,0,720,1280);
- if(bg){const s=Math.max(720/bg.width,1280/bg.height);x.drawImage(bg,(720-bg.width*s)/2,(1280-bg.height*s)/2,bg.width*s,bg.height*s)}
+ x.globalAlpha=1;x.fillStyle='#24344d';x.fillRect(0,0,c.width,c.height);
+ if(bg){const s=Math.max(c.width/bg.width,c.height/bg.height);x.drawImage(bg,(c.width-bg.width*s)/2,(c.height-bg.height*s)/2,bg.width*s,bg.height*s)}
  if(an){const d=new Uint8Array(an.fftSize);an.getByteTimeDomainData(d);let q=0;for(const v of d)q+=(v-128)**2;
   open+=(Math.min(1,Math.sqrt(q/d.length)/30)-open)*.5}
  for(const o of list){let dx=0,dy=0,rot=0,al=1;const m=o.move,h=o.size;
@@ -241,7 +247,7 @@ const L={"Video banana shuru karo": ["वीडियो बनाना शु�
 const lab=id=>$(id).closest('label');
 const groups=[['🖼️','Background',[lab('bgIn'),$('scenery')]],
 ['🧍','Character',[lab('chIn'),$('maker'),lab('cloth').parentElement,lab('size'),lab('white'),$('del')]],
-['🏃','Movement',[$('moves')]],['🎙️','Voice',[lab('mic'),$('mouth')]],['🎬','Scene',[$('tabs'),$('add')]]];
+['🏃','Movement',[$('moves')]],['🎙️','Voice',[lab('mic'),$('mouth')]],['🎬','Scene',[$('shape'),$('tabs'),$('add')]]];
 const panel=el('div','panel'),dock=el('div','dock');
 groups.forEach(([icon,name,items],i)=>{const p=el('div'),b=el('button'),ic=el('span'),tx=document.createTextNode(name);
  p.append(...items);panel.append(p);ic.textContent=icon;b.append(ic,tx);dock.append(b);
