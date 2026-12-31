@@ -157,7 +157,7 @@ function scenery(t){const k=document.createElement('canvas');k.width=c.width;k.h
  const box=(f,a,b,w,h)=>{g.fillStyle=f;g.fillRect(a,b,w,h)},oval=(f,a,b,w,h)=>{g.fillStyle=f;g.beginPath();g.ellipse(a,b,w,h,0,0,7);g.fill()};
  const tri=(f,a,b,w,h)=>{g.fillStyle=f;g.beginPath();g.moveTo(a-w/2,b);g.lineTo(a,b-h);g.lineTo(a+w/2,b);g.fill()};
  const day=t==='gaon'||t==='mandir'||t==='sadak';box(day?'#8fd0f5':'#0b1030',0,0,k.width,k.height);oval(day?'#ffd34d':'#f4f1d0',k.width-150,k.width>k.height?90:160,65,65);
- g.translate((k.width-720)/2,k.height-1280);
+ g.translate((k.width-720)/2,k.width>k.height?-330:0);
  box(day?'#6a9f45':'#111f18',-280,900,1280,380);
  if(t==='jungle'){for(const[f,y,w,h,step]of[['#16382b',930,170,430,80],['#0d271d',990,230,520,150]])
   for(let a=-320;a<=1040;a+=step){const q=(h+(Math.abs(a*7)%110))*(k.width>k.height?.5:1);box('#0a1a12',a-9,y-60,18,70);for(let n=0;n<3;n++)tri(f,a,y-40-n*q*.22,(w-n*w*.22)*(k.width>k.height?.7:1),q*.5)}
@@ -257,7 +257,7 @@ function draw(t){
  if(bg){const s=Math.max(c.width/bg.width,c.height/bg.height);x.drawImage(bg,(c.width-bg.width*s)/2,(c.height-bg.height*s)/2,bg.width*s,bg.height*s)}
  if(an){const d=new Uint8Array(an.fftSize);an.getByteTimeDomainData(d);let q=0;for(const v of d)q+=(v-128)**2;
   open+=(Math.min(1,Math.sqrt(q/d.length)/30)-open)*.5}
- if(playing){seek(Math.min(DUR,(t-t0)/1000));if(T>=DUR){playing=false;voiceStop();$('play').textContent='▶'}}
+ if(playing){seek(Math.min(DUR,(t-t0)/1000));if(T>=DUR){playing=false;voiceStop();if(rec&&!voice&&cues.length)rec.stop();$('play').textContent='▶'}}
  for(const o of list){let dx=0,dy=0,rot=0,al=1;const m=o.move,h=o.size;
   if(m==='chal'&&t-o.moving<150){dy=-Math.abs(Math.sin(t/110))*22;rot=Math.sin(t/110)*.06}
   if(m==='ud'){dy=Math.sin(t/400)*35;rot=Math.sin(t/700)*.08}
@@ -317,11 +317,12 @@ const ACTS=[['daud',/daud|bhaag|भाग|दौड़|run/i],['dar',/\bdar|ghab
 $('auto').onclick=()=>{const lines=$('story').value.split('\n').map(l=>l.trim()).filter(Boolean).slice(0,12);
  if(!lines.length){$('msg').textContent='Pehle kahani likho.';return}
  if(!confirm('Purane scene hat jayenge. Aage badhein?'))return;
- timeline(false);let place='gaon',who=['ladka'];const made=lines.map(line=>{place=pick(line,PLACES)[0]||place;const found=pick(line,PEOPLE).slice(0,3);if(found.length)who=found;const act=pick(line,ACTS)[0]||'ud';
-  const chars=who.map((t,i)=>{const spec={t,hair:P[t][1],cloth:P[t][2]},img=art(spec),n=make();return Object.assign(n,{spec,src:img,img,prop:false,mx:0,my:-.18,px:c.width*(i+1)/(who.length+1),move:act==='ud'&&t!=='bhoot'?'jhuk':act,size:c.width>c.height?430:420})});
+ timeline(false);let place='gaon',who=['ladka'];const made=lines.map((line,li)=>{place=pick(line,PLACES)[0]||place;const found=pick(line,PEOPLE).slice(0,3);if(found.length)who=found;const act=pick(line,ACTS)[0]||'ud';
+  const chars=who.map((t,i)=>{const spec={t,hair:P[t][1],cloth:P[t][2]},img=art(spec),n=make();return Object.assign(n,{spec,src:img,img,prop:false,mx:0,my:-.18,px:c.width*(i+1)/(who.length+1),move:act==='ud'&&t!=='bhoot'?'jhuk':act,size:c.width>c.height?390:420,py:c.height*(c.width>c.height?.62:.7)})});
+  if(act==='daud'||act==='chal'){const start=li*4;chars.forEach((o,i)=>{const from=c.width*(.15+i*.12),to=c.width*(.7+i*.12),at4=(tm,x)=>({t:tm,x,y:o.py,s:o.size,m:o.move,d:1});o.kf=[at4(start,from),at4(start+3.8,to)]})}
   return{bg:scenery(place),list:chars,cur:chars[0]}});
  scenes.splice(0,scenes.length,...made);caps.splice(0,caps.length,...lines);cues.splice(0,cues.length,...lines.map((l,i)=>({t:i*4,i})));
- DUR=Math.max(20,lines.length*4);$('time').max=DUR;at=0;({bg,list}=scenes[0]);select(scenes[0].cur);$('cap').value=caps[0];tabs();seek(0);
+ DUR=lines.length*4;$('time').max=DUR;at=0;({bg,list}=scenes[0]);select(scenes[0].cur);$('cap').value=caps[0];tabs();seek(0);
  $('msg').textContent='Video tayyar hai. Record dabao.'};
 $('cue').onclick=()=>{const i=cues.findIndex(q=>Math.abs(q.t-T)<.2);if(i>=0)cues.splice(i,1);cues.push({t:T,i:at});cues.sort((a,b)=>a.t-b.t);$('msg').textContent='Scene '+(at+1)+' @ '+T.toFixed(1)+'s'};
 $('time').oninput=()=>{timeline(false);seek(+$('time').value)};
