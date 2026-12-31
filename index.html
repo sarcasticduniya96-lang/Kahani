@@ -125,11 +125,11 @@ header svg{display:block;margin:20px auto}header .cards{max-width:448px;margin:a
 <footer>© 2026 DoodleMotion</footer>
 <script>
 const $=id=>document.getElementById(id), c=$('c'), x=c.getContext('2d');
-let T=0,playing=false,t0=0;let DUR=20,voice=null,vsrc=null;const cues=[];
+let T=0,playing=false,t0=0;let DUR=20,voice=null,vsrc=null;const cues=[];let lastCue=null;
 function apply(o){const k=o.kf;if(!k||!k.length)return;let a=k[0],b=k[0];for(const q of k){if(q.t<=T)a=b=q;else{b=q;break}}
  const f=b.t>a.t?(T-a.t)/(b.t-a.t):0,mix=n=>a[n]+(b[n]-a[n])*f;
  if(b.x!==a.x||b.y!==a.y)o.moving=performance.now();o.px=mix('x');o.py=mix('y');o.size=mix('s');o.move=a.m;o.dir=b.x>a.x?1:b.x<a.x?-1:a.d}
-function seek(v){T=v;const q=[...cues].reverse().find(q=>q.t<=T);if(q&&q.i!==at&&scenes[q.i])go(q.i);list.forEach(apply);$('time').value=T;$('clock').textContent=T.toFixed(1)+'s / '+DUR+'s'}
+function seek(v){T=v;const q=[...cues].reverse().find(q=>q.t<=T);if(q&&q.i!==at&&scenes[q.i])go(q.i);if(playing&&q&&q!==lastCue){lastCue=q;if(q.s){audioCtx();fx[q.s]()}}list.forEach(apply);$('time').value=T;$('clock').textContent=T.toFixed(1)+'s / '+DUR+'s'}
 function marks(){$('track').replaceChildren(...list.map(o=>{const row=document.createElement('div');row.className=o===cur?'sel':'';
  row.append(...(o.kf||[]).map(k=>{const d=document.createElement('i');d.style.left=k.t/DUR*96+'%';return d}));return row}))}
 const caps=[];
@@ -305,11 +305,12 @@ $('sounds').onclick=e=>{const b=e.target.closest('button');if(!b)return;audioCtx
 function voiceStart(){if(!voice)return;voiceStop();audioCtx();if(!an){an=ac.createAnalyser();an.fftSize=512}
  vsrc=ac.createBufferSource();vsrc.buffer=voice;vsrc.connect(an);vsrc.connect(out);vsrc.connect(ac.destination);vsrc.start(0,Math.min(T,voice.duration))}
 function voiceStop(){if(!vsrc)return;vsrc.onended=null;vsrc.stop();vsrc.disconnect();vsrc=null;if(!rec)an=null}
-function timeline(v){playing=v;if(v){if(T>=DUR)T=0;t0=performance.now()-T*1000;voiceStart()}else voiceStop();$('play').textContent=v?'⏸':'▶'}
+function timeline(v){playing=v;lastCue=null;if(v){if(T>=DUR)T=0;t0=performance.now()-T*1000;voiceStart()}else voiceStop();$('play').textContent=v?'⏸':'▶'}
 $('play').onclick=()=>timeline(!playing);
 $('voice').onchange=async()=>{const f=$('voice').files[0];if(!f)return;audioCtx();
  try{voice=await ac.decodeAudioData(await f.arrayBuffer());DUR=Math.min(180,Math.max(20,Math.ceil(voice.duration)));$('time').max=DUR;$('mic').checked=false;timeline(false);seek(0);marks();$('msg').textContent='Awaaz lag gayi. Record dabao.'}
  catch(e){$('msg').textContent='Ye audio file nahi khuli. MP3 ya WAV chuno.'}};
+const SFX=[['laugh',/chudail|chudel|चुड़ैल|डायन|hansi|हंसी|हँसी/i],['door',/darwaz|darvaz|दरवाज|haveli|हवेली/i],['heart',/\bdar|डर|bhaag|भाग|ghabra|घबरा|dhadkan|धड़कन/i],['thunder',/bijli|बिजली|toofan|तूफान|baarish|बारिश|raat|रात/i]];
 const pick=(text,table)=>table.filter(([k,re])=>re.test(text)).map(([k])=>k);
 const PLACES=[['jungle',/jungle|jangal|जंगल|forest|ped\b|पेड़/i],['haveli',/haveli|हवेली|mahal|महल|khandhar|खंडहर/i],['shamshan',/shamshan|श्मशान|शमशान|kabr|कब्र/i],['mandir',/mandir|मंदिर|temple/i],['sadak',/sadak|सड़क|raasta|रास्ता|रास्ते|bazaar|बाज़ार|बाजार|shahar|शहर/i],['kamra',/kamra|kamre|कमरा|कमरे|ghar|घर|room/i],['gaon',/gaon|गांव|गाँव|village/i]];
 const PEOPLE=[['chudail',/chudail|chudel|चुड़ैल|डायन|witch/i],['bhoot',/bhoot|भूत|aatma|आत्मा|ghost/i],['pishach',/pishach|पिशाच|shaitan|शैतान|demon/i],['sadhu',/sadhu|साधु|baba|बाबा|tantrik|तांत्रिक/i],['police',/police|पुलिस|daroga|दरोगा/i],['ladki',/ladki|लड़की|girl|bachchi|बच्ची/i],['ladka',/ladka|लड़का|boy|raju|राजू|mohan|मोहन/i],['dada',/dada|दादा|budha|बूढ़ा|बुड्ढा/i],['dadi',/dadi|दादी|budhiya|बुढ़िया/i],['aurat',/aurat|औरत|maa\b|माँ|मां|patni|पत्नी/i]];
@@ -321,7 +322,7 @@ $('auto').onclick=()=>{const lines=$('story').value.split('\n').map(l=>l.trim())
   const chars=who.map((t,i)=>{const spec={t,hair:P[t][1],cloth:P[t][2]},img=art(spec),n=make();return Object.assign(n,{spec,src:img,img,prop:false,mx:0,my:-.18,px:c.width*(i+1)/(who.length+1),move:act==='ud'&&t!=='bhoot'?'jhuk':act,size:c.width>c.height?390:420,py:c.height*(c.width>c.height?.62:.7)})});
   if(act==='daud'||act==='chal'){const start=li*4;chars.forEach((o,i)=>{const from=c.width*(.15+i*.12),to=c.width*(.7+i*.12),at4=(tm,x)=>({t:tm,x,y:o.py,s:o.size,m:o.move,d:1});o.kf=[at4(start,from),at4(start+3.8,to)]})}
   return{bg:scenery(place),list:chars,cur:chars[0]}});
- scenes.splice(0,scenes.length,...made);caps.splice(0,caps.length,...lines);cues.splice(0,cues.length,...lines.map((l,i)=>({t:i*4,i})));
+ scenes.splice(0,scenes.length,...made);caps.splice(0,caps.length,...lines);audioCtx();cues.splice(0,cues.length,...lines.map((l,i)=>({t:i*4,i,s:pick(l,SFX)[0]})));
  DUR=lines.length*4;$('time').max=DUR;at=0;({bg,list}=scenes[0]);select(scenes[0].cur);$('cap').value=caps[0];tabs();seek(0);
  $('msg').textContent='Video tayyar hai. Record dabao.'};
 $('cue').onclick=()=>{const i=cues.findIndex(q=>Math.abs(q.t-T)<.2);if(i>=0)cues.splice(i,1);cues.push({t:T,i:at});cues.sort((a,b)=>a.t-b.t);$('msg').textContent='Scene '+(at+1)+' @ '+T.toFixed(1)+'s'};
