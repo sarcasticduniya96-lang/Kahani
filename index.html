@@ -254,6 +254,7 @@ function body(im,w,h,m,t,moving){if(!m){x.drawImage(im,-w/2,-h/2,w,h);return}
   else x.drawImage(im,0,i*sh,im.width,sh,-w/2+off,y,w,dh)}}
 function draw(t){
  x.globalAlpha=1;x.fillStyle='#24344d';x.fillRect(0,0,c.width,c.height);
+ const cam=playing&&lastCue?T-lastCue.t:-1,z=cam<0?1:1+Math.min(cam,6)*.015;x.save();x.translate(c.width/2,c.height/2);x.scale(z,z);x.translate(-c.width/2,-c.height/2);
  if(bg){const s=Math.max(c.width/bg.width,c.height/bg.height);x.drawImage(bg,(c.width-bg.width*s)/2,(c.height-bg.height*s)/2,bg.width*s,bg.height*s)}
  if(an){const d=new Uint8Array(an.fftSize);an.getByteTimeDomainData(d);let q=0;for(const v of d)q+=(v-128)**2;
   open+=(Math.min(1,Math.sqrt(q/d.length)/30)-open)*.5}
@@ -282,6 +283,9 @@ function draw(t){
    x.fillStyle='#2a080c';x.beginPath();x.ellipse(cx,cy+gap/2,jw*.6,gap/2+1,0,0,7);x.fill();
    if(o.img){x.save();x.beginPath();x.ellipse(cx,cy+gap,jw,h*.06,0,0,Math.PI);x.clip();x.translate(0,gap);x.drawImage(im,-o.w/2,-h/2,o.w,h);x.restore()}}
   x.restore()}
+ x.restore();
+ if(cam>=0){const next=cues.find(q=>q.t>lastCue.t),left=(next?next.t:DUR)-T,dark=Math.max(0,1-cam/.4,1-left/.3);
+  if(dark>0){x.globalAlpha=Math.min(1,dark);x.fillStyle='#000';x.fillRect(0,0,c.width,c.height);x.globalAlpha=1}}
  caption();
  requestAnimationFrame(draw)}
 requestAnimationFrame(draw);
