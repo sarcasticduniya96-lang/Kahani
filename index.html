@@ -274,7 +274,7 @@ function draw(t){
   if(m==='naach'){dy=-Math.abs(Math.sin(t/160))*45;rot=Math.sin(t/320)*.18}
   if(m==='jhuk'){const f=Math.abs(Math.sin(t/700));rot=f*.4;dy=f*h*.04}
   if(m==='ghoom')sx=Math.cos(t/350);
-  if(m==='paas'){sx=sy=1+(t%5000)/5000*.9;dy=-h*(1-sy)/3}
+  if(m==='paas'){sx=sy=1+(t%5000)/5000*.45;dy=-h*(sy-1)*.4}
   x.save();x.translate(o.px+dx,o.py+dy);x.rotate(rot+(o.rot||0)*Math.PI/180);x.scale(o.dir*(o.flip?-1:1)*sx,sy);x.globalAlpha=al*(o.op??1);
   if(o.img){const auto=!o.spec&&!o.prop;body(im,o.w,h,auto?m:'',t,moving)}
   else{x.font=h*.8+'px serif';x.textAlign='center';x.textBaseline='middle';x.fillText('👻',0,0)}
