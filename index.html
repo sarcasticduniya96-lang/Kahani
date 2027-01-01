@@ -324,12 +324,14 @@ const ACTS=[['daud',/daud|bhaag|भाग|दौड़|run/i],['dar',/\bdar|ghab
 $('auto').onclick=()=>{const lines=$('story').value.split('\n').map(l=>l.trim()).filter(Boolean).slice(0,12);
  if(!lines.length){$('msg').textContent='Pehle kahani likho.';return}
  if(!confirm('Purane scene hat jayenge. Aage badhein?'))return;
- timeline(false);let place='gaon',who=['ladka'];const made=lines.map((line,li)=>{place=pick(line,PLACES)[0]||place;const found=pick(line,PEOPLE).slice(0,3);if(found.length)who=found;const act=pick(line,ACTS)[0]||'ud';
+ timeline(false);let place='gaon',who=['ladka'];const size=lines.map(l=>l.length+10),sum=size.reduce((a,b)=>a+b,0),total=voice?voice.duration:lines.length*4;
+ const dur=size.map(v=>voice?total*v/sum:4),starts=dur.map((v,i)=>dur.slice(0,i).reduce((a,b)=>a+b,0));
+ const made=lines.map((line,li)=>{place=pick(line,PLACES)[0]||place;const found=pick(line,PEOPLE).slice(0,3);if(found.length)who=found;const act=pick(line,ACTS)[0]||'ud';
   const chars=who.map((t,i)=>{const spec={t,hair:P[t][1],cloth:P[t][2]},img=art(spec),n=make();return Object.assign(n,{spec,src:img,img,prop:false,mx:0,my:-.18,px:c.width*(i+1)/(who.length+1),move:act==='ud'&&t!=='bhoot'?'jhuk':act,size:c.width>c.height?390:420,py:c.height*(c.width>c.height?.62:.7)})});
-  if(act==='daud'||act==='chal'){const start=li*4;chars.forEach((o,i)=>{const from=c.width*(.15+i*.12),to=c.width*(.7+i*.12),at4=(tm,x)=>({t:tm,x,y:o.py,s:o.size,m:o.move,d:1});o.kf=[at4(start,from),at4(start+3.8,to)]})}
+  if(act==='daud'||act==='chal'){const start=starts[li];chars.forEach((o,i)=>{const from=c.width*(.15+i*.12),to=c.width*(.7+i*.12),at4=(tm,x)=>({t:tm,x,y:o.py,s:o.size,m:o.move,d:1});o.kf=[at4(start,from),at4(start+dur[li]-.2,to)]})}
   return{bg:scenery(place),list:chars,cur:chars[0]}});
- scenes.splice(0,scenes.length,...made);caps.splice(0,caps.length,...lines);audioCtx();cues.splice(0,cues.length,...lines.map((l,i)=>({t:i*4,i,s:pick(l,SFX)[0]})));
- DUR=lines.length*4;$('time').max=DUR;at=0;({bg,list}=scenes[0]);select(scenes[0].cur);$('cap').value=caps[0];tabs();seek(0);
+ scenes.splice(0,scenes.length,...made);caps.splice(0,caps.length,...lines);audioCtx();cues.splice(0,cues.length,...lines.map((l,i)=>({t:starts[i],i,s:pick(l,SFX)[0]})));
+ DUR=Math.ceil(total);$('time').max=DUR;at=0;({bg,list}=scenes[0]);select(scenes[0].cur);$('cap').value=caps[0];tabs();seek(0);
  $('msg').textContent='Video tayyar hai. Record dabao.'};
 $('cue').onclick=()=>{const i=cues.findIndex(q=>Math.abs(q.t-T)<.2);if(i>=0)cues.splice(i,1);cues.push({t:T,i:at});cues.sort((a,b)=>a.t-b.t);$('msg').textContent='Scene '+(at+1)+' @ '+T.toFixed(1)+'s'};
 $('time').oninput=()=>{timeline(false);seek(+$('time').value)};
