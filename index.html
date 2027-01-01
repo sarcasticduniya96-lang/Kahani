@@ -257,7 +257,7 @@ function draw(t){
  if(bg){const s=Math.max(c.width/bg.width,c.height/bg.height);x.drawImage(bg,(c.width-bg.width*s)/2,(c.height-bg.height*s)/2,bg.width*s,bg.height*s)}
  if(an){const d=new Uint8Array(an.fftSize);an.getByteTimeDomainData(d);let q=0;for(const v of d)q+=(v-128)**2;
   open+=(Math.min(1,Math.sqrt(q/d.length)/30)-open)*.5}
- if(playing){seek(Math.min(DUR,(t-t0)/1000));if(T>=DUR){playing=false;voiceStop();if(rec&&!voice&&cues.length)rec.stop();$('play').textContent='▶'}}
+ if(playing){seek(Math.min(DUR,(t-t0)/1000));if(T>=DUR){playing=false;if(autoMusic){if(loops.music)loop('music');autoMusic=false}voiceStop();if(rec&&!voice&&cues.length)rec.stop();$('play').textContent='▶'}}
  for(const o of list){let dx=0,dy=0,rot=0,al=1;const m=o.move,h=o.size;
   if(m==='chal'&&t-o.moving<150){dy=-Math.abs(Math.sin(t/110))*22;rot=Math.sin(t/110)*.06}
   if(m==='ud'){dy=Math.sin(t/400)*35;rot=Math.sin(t/700)*.08}
@@ -305,7 +305,9 @@ $('sounds').onclick=e=>{const b=e.target.closest('button');if(!b)return;audioCtx
 function voiceStart(){if(!voice)return;voiceStop();audioCtx();if(!an){an=ac.createAnalyser();an.fftSize=512}
  vsrc=ac.createBufferSource();vsrc.buffer=voice;vsrc.connect(an);vsrc.connect(out);vsrc.connect(ac.destination);vsrc.start(0,Math.min(T,voice.duration))}
 function voiceStop(){if(!vsrc)return;vsrc.onended=null;vsrc.stop();vsrc.disconnect();vsrc=null;if(!rec)an=null}
-function timeline(v){playing=v;lastCue=null;if(v){if(T>=DUR)T=0;t0=performance.now()-T*1000;voiceStart()}else voiceStop();$('play').textContent=v?'⏸':'▶'}
+let autoMusic=false;
+function timeline(v){playing=v;lastCue=null;
+ if(v&&cues.some(q=>q.s)&&!loops.music){audioCtx();loop('music');autoMusic=true}else if(!v&&autoMusic){if(loops.music)loop('music');autoMusic=false}if(v){if(T>=DUR)T=0;t0=performance.now()-T*1000;voiceStart()}else voiceStop();$('play').textContent=v?'⏸':'▶'}
 $('play').onclick=()=>timeline(!playing);
 $('voice').onchange=async()=>{const f=$('voice').files[0];if(!f)return;audioCtx();
  try{voice=await ac.decodeAudioData(await f.arrayBuffer());DUR=Math.min(180,Math.max(20,Math.ceil(voice.duration)));$('time').max=DUR;$('mic').checked=false;timeline(false);seek(0);marks();$('msg').textContent='Awaaz lag gayi. Record dabao.'}
